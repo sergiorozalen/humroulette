@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HumRoulette</title>
+<meta name="description" content="Put your headphones on, hum the song that comes up, and see if anyone can guess it.">
+<meta property="og:title" content="HumRoulette">
+<meta property="og:description" content="Headphones on. Hum it. Can anyone guess the song?">
+<meta property="og:type" content="website">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f3f5f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 78 78'%3E%3Crect x='-6' y='-6' width='78' height='78' rx='14' fill='%23f3f5f1'/%3E%3Cpath d='M4 36H14Q18 36 18 40V54Q18 58 14 58H10Q4 58 4 50ZM60 36H50Q46 36 46 40V54Q46 58 50 58H54Q60 58 60 50Z' fill='%23ff4f7b' transform='translate(4 4)'/%3E%3Cpath d='M4 36H14Q18 36 18 40V54Q18 58 14 58H10Q4 58 4 50ZM60 36H50Q46 36 46 40V54Q46 58 50 58H54Q60 58 60 50ZM7 36V32A25 25 0 0 1 57 32V36' fill='none' stroke='%231f49d8' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="ink.css">
+<style>
+body{font-size:17px;line-height:1.45}
+main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip}
+#stage{--h:78px;position:relative;padding:16px 54px 12px 18px;flex:none}
+#stage>svg{position:absolute;overflow:visible;pointer-events:none}
+#b1{width:230px;left:-60px;top:-60px}#b2{width:150px;right:-30px;bottom:-40px}
+#box{position:relative;background:var(--pink) radial-gradient(circle,var(--blue) 0 2px,#0000 2.4px) 0 0/8px 8px;border-radius:26px 26px 6px 6px;padding:12px 12px 16px;box-shadow:6px 6px 0 var(--blue)}
+#box::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(var(--pink) 52%,#ff4f7b00)}
+#box>*{position:relative}
+#box h1{color:#fff;text-align:center;font-size:clamp(25px,7.6vw,46px);padding:2px 0 11px;text-shadow:3px 3px 0 var(--blue)}
+#box h1::after{content:none}
+#win{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:5px;height:calc(var(--h)*2.5);background:var(--ink);padding:5px;border-radius:6px;overflow:hidden}
+.reel{background:var(--paper);border-radius:3px;overflow:hidden;position:relative}
+.strip{position:absolute;left:0;right:0;top:calc(var(--h)*.75 - 5px);will-change:transform}
+.strip>*{height:var(--h);display:grid;place-items:center;padding:0 7px;text-align:center;font-size:17px;line-height:1.14;overflow:hidden}
+.strip svg{width:44px;height:44px}
+#win::before{content:"";position:absolute;inset:5px;z-index:1;background:linear-gradient(#1a1f4d99,#1a1f4d00 32%,#1a1f4d00 68%,#1a1f4d99);pointer-events:none}
+#win::after{content:"";position:absolute;z-index:2;left:0;right:0;top:calc(var(--h)*.75);height:var(--h);border-block:5px solid var(--pink);pointer-events:none}
+#box #lever{position:absolute;right:-46px;top:36%;width:44px;height:150px;min-height:0;padding:0;border:0;background:none}
+#lever svg{display:block;width:44px;height:150px;overflow:visible}
+#arm{transition:transform .28s ease-in;transform-origin:14px 104px;transform-box:view-box}
+.down #arm{transform:scaleY(-.45)}
+#panel{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 23px 22px 18px;max-width:620px;width:100%;position:relative}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0 0 5px;font-weight:700}
+.row{display:flex;gap:6px}
+.row label{flex:1 1 auto;position:relative}
+.row input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.row{flex-wrap:wrap}
+.row span{display:grid;place-items:center;min-height:44px;padding:4px 8px;border:2px solid var(--blue);border-radius:3px;font-weight:700;font-size:16px;line-height:1.15;text-align:center;background:var(--paper)}
+.row input:checked+span{background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--pink)}
+.row input:focus-visible+span{outline:4px solid var(--pink);outline-offset:3px}
+#say{margin:10px 0 0;font:400 25px/1 var(--hand);color:var(--blue)}
+button,.go{display:grid;place-items:center;width:100%;min-height:54px;padding:8px 16px;text-decoration:none;text-align:center}
+#spin,.go{background:var(--blue);border:3px solid var(--blue);border-radius:3px;color:#fff;font:400 23px/1.1 var(--slab);min-height:64px;box-shadow:5px 5px 0 var(--pink)}
+#spin:active,.go:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--pink)}
+#set,#pass,#hum,#out{display:grid;gap:14px}
+#panel p{margin:0}
+#say{margin:0;font:400 27px/1.05 var(--hand);color:var(--blue)}
+#panel h2{font-size:clamp(32px,9.4vw,54px);overflow-wrap:break-word}
+#panel h2:focus{outline:0}
+.who{font:400 32px/1 var(--hand);color:var(--blue)}
+[hidden]{display:none!important}
+.bars{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;width:100%}
+.bars i{height:20px;background:var(--blue);border-radius:2px;box-shadow:3px 3px 0 var(--pink)}
+#words{display:flex;align-items:center;gap:14px}
+#words .bars{width:auto;justify-content:flex-start;flex:1}
+#tv{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:var(--ink);color:#fff;display:grid;place-items:center;text-align:center}
+#tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#tv p{padding:20px}
+#clock{display:flex;align-items:center;gap:14px}
+#left{font:400 44px/1 var(--slab);color:var(--blue);min-width:2.1ch;font-variant-numeric:tabular-nums}
+#bar{flex:1;height:16px;background:var(--blue-tint);overflow:hidden}
+#bar i{display:block;height:100%;background:var(--pink);transform-origin:left}
+#clock button{min-height:44px;padding:6px 12px;width:auto;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plain{border:0;background:none;box-shadow:none;min-height:44px;padding:4px;font:500 16px/1.25 var(--text);text-decoration:underline;color:var(--blue)}
+#tally{font-weight:700}
+#juegos{padding:0 max(18px,calc(50% - 550px))}
+main[data-v=hum] #stage,main[data-v=out] #stage{display:none}
+main[data-v=hum] #panel,main[data-v=out] #panel{justify-content:center;margin:auto}
+@media(min-width:860px){
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:5vw;padding:24px 5vw}
+#stage{--h:clamp(96px,17vh,140px);padding:0 60px 0 0}
+#b1{width:360px;left:-110px;top:-110px}#b2{width:240px}
+#box{padding:18px 20px 26px}
+#win{grid-template-columns:clamp(80px,9vw,130px) minmax(0,1fr) clamp(80px,9vw,130px);gap:8px}
+.strip>*{font-size:clamp(23px,2.4vw,34px)}
+.strip svg{width:68px;height:68px}
+#panel{padding:0}
+}
+@media(min-width:860px){main[data-v=hum],main[data-v=out]{display:flex}}
+@media(prefers-reduced-motion:reduce){#arm{transition:none}}
+</style></head><body><main data-v="set">
+<div id="stage"><div id="box"><h1>HumRoulette</h1>
+<div id="win" aria-hidden="true"><div class="reel"><div class="strip" id="r0"></div></div><div class="reel"><div class="strip" id="r1"></div></div><div class="reel"><div class="strip" id="r2"></div></div></div>
+<button id="lever" type="button" aria-label="Pull the lever"><svg viewBox="0 0 44 150"><rect x="0" y="84" width="20" height="44" rx="6" fill="#1a1f4d"/><g id="arm"><path d="M14 104V24" stroke="#1a1f4d" stroke-width="9" stroke-linecap="round"/><circle cx="17" cy="23" r="16" fill="#ff4f7b"/><circle cx="14" cy="20" r="16" fill="none" stroke="#1f49d8" stroke-width="4"/></g></svg></button>
+</div></div>
+<section id="panel">
+<form id="set">
+<p>One of you puts headphones on, listens to a song and hums it. The rest guess. Whoever gets it hums next.</p>
+<fieldset><legend>Songs from</legend><div class="row" id="era"></div></fieldset>
+<fieldset><legend>In which language?</legend><div class="row" id="lang"></div></fieldset>
+<button id="spin" class="go">Spin</button>
+</form>
+<div id="pass" hidden>
+<h2 tabindex="-1">Headphones on</h2>
+<p class="who" id="words"></p>
+<p>Whoever is humming takes the phone now. Nobody else looks at the screen.</p>
+<button class="go" id="show">Show me the song</button>
+<button class="plain" data-do="set">Change the songs</button>
+</div>
+<div id="hum" hidden>
+<div><h2 tabindex="-1" id="song"></h2><p class="who" id="who"></p></div>
+<div id="tv"></div>
+<div id="clock"><span id="left" role="timer">60</span><div id="bar"><i></i></div><button id="start" type="button">Start the clock</button></div>
+<p id="tip" role="status"></p>
+<div class="two"><button class="go" id="got">They got it</button><button id="lost">Give up</button></div>
+<button class="plain" id="skip">I don’t know this one, spin again</button>
+<a class="plain" id="yt" style="text-align:center">Won’t play? Open it in YouTube</a>
+</div>
+<div id="out" hidden>
+<p class="who" id="verdict"></p>
+<h2 tabindex="-1" id="was"></h2><p class="who" id="by"></p>
+<p id="tally"></p>
+<button class="go" id="next">Next song</button>
+<button class="plain" data-do="set">Change the songs</button>
+</div>
+</section>
+</main>
+<div id="juegos"></div>
+<script async src="https://libros.irreflexiones.com/juegos.js" onerror="document.getElementById('juegos').style.display='none'"></script>
+<script src="songs.js"></script>
+<script src="ink.js"></script>
+<script>{
+const $=i=>document.getElementById(i),KEY='humroulette-1',SECS=60;
+let grp;const all=[];
+for(const l of SONGS.trim().split('\n')){if(l.startsWith('#')){grp=l.slice(1).split(' ');continue}const[id,title,artist]=l.split('|');if(artist)all.push({id,title,artist,lang:grp[0],era:grp[1]})}
+const ERA=[['old','Before 1980'],['mid','80s and 90s'],['new','2000 on'],['screen','Film and TV']],LANG=[['en','English'],['es','Spanish'],['','Both']];
+let S={era:ERA.map(e=>e[0]),lang:'en',used:[]},got=0,played=0,now=null;
+try{const o=JSON.parse(localStorage[KEY]);const e=S.era.filter(x=>o.era.includes(x));if(e.length)S.era=e;if(LANG.some(x=>x[0]===o.lang))S.lang=o.lang;if(Array.isArray(o.used))S.used=o.used}catch(e){}
+const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch(e){}};
+// On phones the link opens the YouTube app, as in SingRoulette. An iPhone without the app needs the web address, so a second tap gives it that.
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1,DROID=/Android/.test(navigator.userAgent);
+const web=s=>'https://www.youtube.com/watch?v='+s.id;
+const aim=(s,plain)=>{const a=$('yt');a.href=IOS&&!plain?'youtube://www.youtube.com/watch?v='+s.id:DROID?`intent://www.youtube.com/watch?v=${s.id}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${encodeURIComponent(web(s))};end`:web(s);if(a.href.startsWith('https:'))a.target='_blank';else a.removeAttribute('target');a.textContent=plain?'No YouTube app? Open it in the browser':'Won’t play? Open it in YouTube'};
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>all.filter(s=>S.era.includes(s.era)&&(!S.lang||s.lang==='xx'||s.lang===S.lang));
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const pick=a=>a[Math.random()*a.length|0];
+let busy=false,rows=[],syms=[4,4];
+for(const[i,c]of[['b1',INK.PINK],['b2',INK.BLUE]])$('stage').insertAdjacentHTML('afterbegin',`<svg id="${i}" viewBox="-90 -80 180 160" aria-hidden="true"><g filter="url(#rough)">${INK.blot(c)}</g></svg>`);
+// The reel symbols: microphone, note, star, record, headphones, heart
+const ICON=['<path d="M44 4A16 16 0 1 1 44 36 16 16 0 1 1 44 4ZM29 27 37 35 13 58Q9 61 6 58 3 55 6 51Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M44 4A16 16 0 1 1 44 36 16 16 0 1 1 44 4ZM29 27 37 35 13 58Q9 61 6 58 3 55 6 51ZM32 12 52 32M44 4 60 20M29 20 44 35" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>','<path d="M24 46A9 7 0 1 1 6 46 9 7 0 1 1 24 46ZM56 38A9 7 0 1 1 38 38 9 7 0 1 1 56 38ZM18 14 56 6V18L24 25Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M24 46A9 7 0 1 1 6 46 9 7 0 1 1 24 46ZM56 38A9 7 0 1 1 38 38 9 7 0 1 1 56 38ZM18 14 56 6V18L24 25ZM24 46V13M56 38V6" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>','<path d="M32 5 40 23 60 25 45 39 49 59 32 49 15 59 19 39 4 25 24 23Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M32 5 40 23 60 25 45 39 49 59 32 49 15 59 19 39 4 25 24 23Z" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>','<path d="M32 5A27 27 0 1 1 32 59 27 27 0 1 1 32 5ZM32 24A8 8 0 1 0 32 40 8 8 0 1 0 32 24Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M32 5A27 27 0 1 1 32 59 27 27 0 1 1 32 5ZM32 24A8 8 0 1 0 32 40 8 8 0 1 0 32 24ZM16 32A16 16 0 0 1 32 16M48 32A16 16 0 0 1 32 48" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>','<path d="M4 36H14Q18 36 18 40V54Q18 58 14 58H10Q4 58 4 50ZM60 36H50Q46 36 46 40V54Q46 58 50 58H54Q60 58 60 50Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M4 36H14Q18 36 18 40V54Q18 58 14 58H10Q4 58 4 50ZM60 36H50Q46 36 46 40V54Q46 58 50 58H54Q60 58 60 50ZM7 36V32A25 25 0 0 1 57 32V36" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>','<path d="M32 56Q4 38 6 20 10 6 22 8 30 10 32 18 34 10 42 8 54 6 58 20 60 38 32 56Z" fill="#ff4f7b" fill-rule="evenodd" transform="translate(3 3)"/><path d="M32 56Q4 38 6 20 10 6 22 8 30 10 32 18 34 10 42 8 54 6 58 20 60 38 32 56ZM16 22Q17 16 22 16" fill="none" stroke="#1f49d8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>'].map(s=>`<div><svg viewBox="-4 -4 74 74">${s}</svg></div>`);
+// The machine never shows a title, only one bar for each word. The widths are made up, so they give nothing away.
+const words=s=>s.title.replace(/\(.*?\)/g,' ').trim().split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length||1;
+const bars=n=>`<div class="bars">${Array.from({length:n},()=>`<i style="width:${26+Math.random()*34|0}px"></i>`).join('')}</div>`;
+const cell=s=>`<div>${s.bars||=bars(words(s))}</div>`;
+// A strip starts one row above the line. Its last-but-one row is the one that lands on it.
+function rest(){for(const[i,k]of[[0,0],[2,1]])$('r'+i).innerHTML=[5,0,1].map(d=>ICON[(syms[k]+d)%6]).join('');$('r1').innerHTML=rows.map(cell).join('');for(const i of[0,1,2])$('r'+i).style.transform='translateY(calc(var(--h)*-1))'}
+function load(){rows=mix(pool()).slice(0,3);rest()}
+function view(v){for(const i of['set','pass','hum','out'])$(i).hidden=i!==v;document.querySelector('main').dataset.v=v;$('juegos').hidden=v!=='set';if(v!=='hum')stop();const h=$(v).querySelector('h2');if(h)h.focus({preventScroll:true});scrollTo(0,v==='pass'?$('pass').getBoundingClientRect().bottom+scrollY-innerHeight+16:0)}
+function spin(){
+ if(busy)return;busy=true;view('set');
+ const p=pool();let ok=p.filter(s=>!S.used.includes(s.id));
+ if(!ok.length){const ids=p.map(s=>s.id);S.used=S.used.filter(i=>!ids.includes(i));ok=p.filter(s=>s!==now)}
+ const s=pick(ok),sym=Math.random()*6|0,lock=on=>{for(const e of document.querySelectorAll('#set input,#spin,#lever'))e.disabled=on;$('spin').textContent=on?'Spinning…':'Spin'};
+ lock(true);$('box').classList.add('down');setTimeout(()=>$('box').classList.remove('down'),420);
+ const roll=[];while(roll.length<30)roll.push(...mix([...p]));
+ const others=p.filter(x=>x!==s),strip=[...rows,...roll.slice(0,30),pick(others),s,pick(others)];rows=strip.slice(-3);
+ const h=$('r1').firstElementChild.getBoundingClientRect().height;
+ const run=(id,html,n,ms)=>{const e=$(id);e.innerHTML=html;return e.animate([{transform:`translateY(${-h}px)`},{transform:`translateY(${-(n-2)*h-h*.12}px)`,offset:.94},{transform:`translateY(${-(n-2)*h}px)`}],{duration:calm.matches?1:ms,easing:'cubic-bezier(.25,.45,.3,1)',fill:'forwards'})};
+ const icons=(from,n)=>{const a=[5,0,1].map(d=>(from+d)%6);for(let i=0;i<n;i++)a.push(Math.random()*6|0);a.push((sym+5)%6,sym,(sym+1)%6);return a};
+ const a=icons(syms[0],16),b=icons(syms[1],22);syms=[sym,sym];
+ const an=[run('r0',a.map(i=>ICON[i]).join(''),a.length,1700),run('r2',b.map(i=>ICON[i]).join(''),b.length,2300),run('r1',strip.map(cell).join(''),strip.length,3200)];
+ const done=()=>{if(!t)return;clearTimeout(t);t=0;rest();an.forEach(x=>x.cancel());now=s;S.used.push(s.id);save();
+  setTimeout(()=>{busy=false;lock(false);const n=words(s);$('words').innerHTML=`<span>${['','One word','Two words','Three words','Four words','Five words','Six words','Seven words','Eight words'][n]||n+' words'}${s.era==='screen'?', film or TV':''}</span>`;view('pass')},calm.matches?0:350)};
+ let t=setTimeout(done,3800);an[2].onfinish=done}
+// The song plays in YouTube's own player. It never starts by itself: with no headphones on, that would give it away.
+let api,player,turn=0;
+const yt=()=>api||=new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;no()};document.head.append(s)});
+const tip=t=>{$('tip').textContent=t};
+async function show(){
+ const s=now,mine=++turn;$('song').textContent=s.title;$('who').textContent=s.artist;aim(s);reset();view('hum');
+ $('tv').innerHTML='<p>Loading the song…</p>';tip('Press play. The clock starts with the song.');
+ const bad=()=>{if(mine!==turn)return;$('tv').innerHTML='<p>This one won’t play here.</p>';tip('Open it in YouTube with the link below, or spin again.')};
+ const slow=setTimeout(bad,12000);
+ try{await yt();if(mine!==turn)return clearTimeout(slow);
+  $('tv').innerHTML='<div></div>';
+  player=new YT.Player($('tv').firstElementChild,{host:'https://www.youtube-nocookie.com',videoId:s.id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>clearTimeout(slow),onStateChange:e=>{if(e.data===1&&mine===turn&&!end)go()},onError:()=>{clearTimeout(slow);bad()}}});
+ }catch(e){clearTimeout(slow);bad()}}
+let end=0,tick;
+function reset(){clearInterval(tick);end=0;$('left').textContent=SECS;$('bar').firstChild.style.transform='';$('start').hidden=false;$('start').textContent='Start the clock'}
+function go(secs=SECS){clearInterval(tick);end=Date.now()+secs*1000;$('start').hidden=true;tip('Hum. No words!');const f=()=>{const l=Math.max(0,end-Date.now());$('left').textContent=Math.ceil(l/1000);$('bar').firstChild.style.transform=`scaleX(${l/secs/1000})`;if(!l){clearInterval(tick);tip('Time’s up! Did anyone get it?');$('start').textContent='30 seconds more';$('start').hidden=false;try{navigator.vibrate&&navigator.vibrate(400)}catch(e){}}};f();tick=setInterval(f,200)}
+function stop(){turn++;clearInterval(tick);try{player&&player.destroy()}catch(e){}player=null;$('tv').textContent=''}
+function finish(ok){played++;if(ok)got++;$('verdict').textContent=ok?'They got it! It was':'Nobody got it. It was';$('was').textContent=now.title;$('by').textContent=now.artist;$('tally').textContent=`${got} guessed out of ${played} so far.`+(ok?' Whoever got it hums next.':' Pass the phone on.');view('out')}
+$('era').innerHTML=ERA.map(([v,t])=>`<label><input type="checkbox" value="${v}"${S.era.includes(v)?' checked':''}><span>${t}</span></label>`).join('');
+$('lang').innerHTML=LANG.map(([v,t])=>`<label><input type="radio" name="lang" value="${v}"${S.lang===v?' checked':''}><span>${t}</span></label>`).join('');
+$('era').addEventListener('change',e=>{const on=[...$('era').querySelectorAll(':checked')].map(x=>x.value);if(!on.length){e.target.checked=true;return}S.era=on;save();load()});
+$('lang').addEventListener('change',e=>{S.lang=e.target.value;save();load()});
+$('set').addEventListener('submit',e=>{e.preventDefault();spin()});
+for(const i of['lever','skip','next'])$(i).addEventListener('click',spin);
+for(const b of document.querySelectorAll('[data-do=set]'))b.addEventListener('click',()=>view('set'));
+$('show').addEventListener('click',show);
+$('start').addEventListener('click',()=>go(end?30:SECS));
+$('got').addEventListener('click',()=>finish(true));$('lost').addEventListener('click',()=>finish(false));
+$('yt').addEventListener('click',()=>{if(IOS)setTimeout(()=>aim(now,true),1500)});
+load();
+}</script></body></html>
