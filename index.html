@@ -86,8 +86,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-item
 }
 @media(min-width:860px){main[data-v=hum],main[data-v=out]{display:flex}}
 @media(prefers-reduced-motion:reduce){#arm{transition:none}}
+#brand{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
 </style></head><body>
-<div class="bar"><div>Iramala Games</div><div class="lang" id="ui" role="group"><button type="button" lang="en">English</button><button type="button" lang="es">Español</button></div></div>
+<div class="bar"><a id="brand" href="https://iramala.com/">Iramala Games</a><div class="lang" id="ui" role="group"><button type="button" lang="en">English</button><button type="button" lang="es">Español</button></div></div>
 <main data-v="set">
 <div id="stage"><div id="box"><h1>HumRoulette</h1>
 <div id="win" aria-hidden="true"><div class="reel"><div class="strip" id="r0"></div></div><div class="reel"><div class="strip" id="r1"></div></div><div class="reel"><div class="strip" id="r2"></div></div></div>
@@ -217,12 +218,14 @@ function go(secs=SECS){if(!end)window.IRAMALA?.count?.('start');clearInterval(ti
 function stop(){turn++;clearInterval(tick);try{player&&player.destroy()}catch(e){}player=null;$('tv').textContent=''}
 function finish(ok){window.IRAMALA?.count?.('finish');played++;if(ok)got++;$('verdict').textContent=ok?t.yes:t.no;$('was').textContent=now.title;$('by').textContent=now.artist;$('tally').textContent=t.tally(got,played,ok);view('out')}
 function speak(){
- document.documentElement.lang=S.ui;document.querySelector('meta[name=description]').content=t.desc;
+ document.documentElement.lang=S.ui;document.querySelector('meta[name=description]').content=t.desc;$('brand').href='https://iramala.com/'+(S.ui==='es'?'?lang=es':'');
  $('ui').ariaLabel=t.ui;for(const b of $('ui').children)b.ariaPressed=String(b.lang===S.ui);$('lever').ariaLabel=t.lever;
  for(const e of document.querySelectorAll('[data-t1]'))e.textContent=t[e.dataset.t1];
  $('era').innerHTML=ERA.map((v,i)=>`<label><input type="checkbox" value="${v}"${S.era.includes(v)?' checked':''}><span>${t.opt.era[i]}</span></label>`).join('');
  $('lang').innerHTML=LANG.map((v,i)=>`<label><input type="radio" name="lang" value="${v}"${S.lang===v?' checked':''}><span>${t.opt.lang[i]}</span></label>`).join('')}
 $('era').addEventListener('change',e=>{const on=[...$('era').querySelectorAll(':checked')].map(x=>x.value);if(!on.length){e.target.checked=true;return}S.era=on;save();load()});
+// Back to the home page. A round that is not saved asks first.
+$('brand').addEventListener('click',e=>{if(['pass','hum'].includes(document.querySelector('main').dataset.v)&&!confirm(S.ui==='es'?'¿Salir de esta ronda? No se guardará.':'Leave this round? It won’t be saved.'))e.preventDefault()});
 $('lang').addEventListener('change',e=>{S.lang=e.target.value;S.auto=false;save();load()});
 $('set').addEventListener('submit',e=>{e.preventDefault();spin()});
 for(const i of['lever','skip','next'])$(i).addEventListener('click',spin);
